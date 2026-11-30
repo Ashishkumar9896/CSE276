@@ -510,7 +510,33 @@ def generate_llm_reply(
     try:
         import httpx
 
-        # 1. Google Gemini (Fast & Free Tier via Google AI Studio)
+        # 1. Groq (Ultra-fast inference)
+        if groq_key:
+            try:
+                url = "https://api.groq.com/openai/v1/chat/completions"
+                headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
+                messages = [{"role": "system", "content": system_prompt}]
+                if history:
+                    for h in history[-4:]:
+                        role = "assistant" if h.get("sender") == "bot" else "user"
+                        messages.append({"role": role, "content": h.get("body", "")})
+                messages.append({"role": "user", "content": message})
+
+                for groq_model in ("openai/gpt-oss-20b", "openai/gpt-oss-120b"):
+                    payload = {
+                        "model": groq_model,
+                        "messages": messages,
+                        "temperature": 0.35,
+                        "max_tokens": 500,
+                    }
+                    resp = httpx.post(url, headers=headers, json=payload, timeout=6.0)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        return data["choices"][0]["message"]["content"].strip()
+            except Exception:
+                pass
+
+        # 2. Google Gemini (Fast fallback)
         if gemini_key:
             try:
                 user_content = f"SYSTEM INSTRUCTIONS:\n{system_prompt}\n\nSTUDENT QUESTION:\n{message}"
@@ -518,12 +544,12 @@ def generate_llm_reply(
                     "contents": [{"parts": [{"text": user_content}]}],
                     "generationConfig": {
                         "temperature": 0.35,
-                        "maxOutputTokens": 600,
+                        "maxOutputTokens": 500,
                     },
                 }
-                for gemini_model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+                for gemini_model in ("gemini-2.0-flash", "gemini-2.5-flash"):
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent?key={gemini_key}"
-                    resp = httpx.post(url, json=payload, timeout=10.0)
+                    resp = httpx.post(url, json=payload, timeout=6.0)
                     if resp.status_code == 200:
                         data = resp.json()
                         parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
