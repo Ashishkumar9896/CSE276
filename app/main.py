@@ -167,26 +167,23 @@ def health():
 
 
 # ---------------------------------------------------------------------------
-# Root info
+# Root info / Optional single-server static frontend serving
 # ---------------------------------------------------------------------------
-@app.get("/", tags=["info"])
-def root():
-    return {
-        "name": settings.app_name,
-        "version": settings.app_version,
-        "docs": "/api/docs",
-        "health": "/health",
-        "note": (
-            "This is the API backend. "
-            "The React frontend is served separately (see frontend/ directory)."
-        ),
-    }
+_dist_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if os.getenv("SERVE_FRONTEND", "").lower() == "true" and _dist_dir.exists():
+    from fastapi.staticfiles import StaticFiles
 
-
-# Optional single-server static frontend serving (set SERVE_FRONTEND=true in production)
-if os.getenv("SERVE_FRONTEND", "").lower() == "true":
-    _dist_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "dist"
-    if _dist_dir.exists():
-        from fastapi.staticfiles import StaticFiles
-
-        app.mount("/", StaticFiles(directory=str(_dist_dir), html=True), name="frontend")
+    app.mount("/", StaticFiles(directory=str(_dist_dir), html=True), name="frontend")
+else:
+    @app.get("/", tags=["info"])
+    def root():
+        return {
+            "name": settings.app_name,
+            "version": settings.app_version,
+            "docs": "/api/docs",
+            "health": "/health",
+            "note": (
+                "This is the API backend. "
+                "The React frontend is served separately (see frontend/ directory)."
+            ),
+        }
