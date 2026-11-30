@@ -1,8 +1,8 @@
 {
-  "python.defaultInterpreterPath": "${workspaceFolder}/coaching_support_chatbot/.venv/Scripts/python.exe",
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
   "python.terminal.useEnvFile": true,
-  "python.envFile": "${workspaceFolder}/coaching_support_chatbot/.env",
+  "python.envFile": "${workspaceFolder}/.env",
   "python.analysis.extraPaths": [
-    "${workspaceFolder}/coaching_support_chatbot"
+    "${workspaceFolder}"
   ]
 }
