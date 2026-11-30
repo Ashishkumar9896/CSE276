@@ -113,7 +113,7 @@ _INTENT_PATTERNS: dict[str, list[str]] = {
     ],
     "faculty": [
         "teacher", "teachers", "faculty", "faculties", "sir", "mam", "madam",
-        "professor", "who teaches", "who is", "carryminati", "carry minati",
+        "professor", "who teaches", "carryminati", "carry minati",
         "narender modi", "narendra modi", "rahul gandhi", "saxena", "xyz",
         "physics teacher", "chemistry teacher", "maths teacher", "math teacher",
         "biology teacher", "who teaches physics",
@@ -352,7 +352,7 @@ def classify_intent(message: str) -> str:
     # Priority order: specific actions & clear queries first
     for intent in [
         "handover", "complaint", "demo_request", "existing_enquiry", "enquiry",
-        "best_teacher", "faculty", "toppers", "fees", "timings", "location",
+        "best_teacher", "toppers", "faculty", "fees", "timings", "location",
         "contact", "courses", "greeting",
     ]:
         patterns = _INTENT_PATTERNS.get(intent, [])
@@ -500,7 +500,9 @@ def generate_llm_reply(
         "- Respond as a genuine, caring counselor. Be warm, polite, encouraging, and natural.\n"
         "- If user writes in English, reply in fluent, professional English.\n"
         "- If user writes in Hindi or Hinglish (e.g. 'fees kitni hai', 'demo chahiye'), reply in warm, polite Hinglish.\n"
-        "- Use clean formatting (**bolding**, bullet points) so details are easy for parents/students to read.\n"
+        "- Use clean formatting (**bolding**, simple • bullet points) so details are easy to read.\n"
+        "- NEVER use markdown tables (|...|), HTML tags (<br>), or ### headings.\n"
+        "- Keep replies concise (under 120 words) and finish every sentence cleanly.\n"
         "- Invite them warmly to book a free demo class or request an academic callback when appropriate.\n"
         "- Never hallucinate other prices or guarantee exam ranks."
     )
@@ -511,22 +513,22 @@ def generate_llm_reply(
         # 1. Google Gemini (Fast & Free Tier via Google AI Studio)
         if gemini_key:
             try:
-                # Try gemini-1.5-flash or gemini-2.0-flash
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}"
                 user_content = f"SYSTEM INSTRUCTIONS:\n{system_prompt}\n\nSTUDENT QUESTION:\n{message}"
                 payload = {
                     "contents": [{"parts": [{"text": user_content}]}],
                     "generationConfig": {
                         "temperature": 0.35,
-                        "maxOutputTokens": 450,
-                    }
+                        "maxOutputTokens": 600,
+                    },
                 }
-                resp = httpx.post(url, json=payload, timeout=10.0)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                    if parts and "text" in parts[0]:
-                        return parts[0]["text"].strip()
+                for gemini_model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{gemini_model}:generateContent?key={gemini_key}"
+                    resp = httpx.post(url, json=payload, timeout=10.0)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                        if parts and "text" in parts[0]:
+                            return parts[0]["text"].strip()
             except Exception:
                 pass
 
@@ -555,24 +557,29 @@ def generate_llm_reply(
             except Exception:
                 pass
 
-        # 3. Groq (Llama-3.3-70b)
+        # 3. Groq
         if groq_key:
             try:
                 url = "https://api.groq.com/openai/v1/chat/completions"
                 headers = {"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"}
-                payload = {
-                    "model": "llama-3.3-70b-versatile",
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": message},
-                    ],
-                    "temperature": 0.35,
-                    "max_tokens": 400,
-                }
-                resp = httpx.post(url, headers=headers, json=payload, timeout=10.0)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    return data["choices"][0]["message"]["content"].strip()
+                messages = [{"role": "system", "content": system_prompt}]
+                if history:
+                    for h in history[-4:]:
+                        role = "assistant" if h.get("sender") == "bot" else "user"
+                        messages.append({"role": role, "content": h.get("body", "")})
+                messages.append({"role": "user", "content": message})
+
+                for groq_model in ("openai/gpt-oss-120b", "openai/gpt-oss-20b"):
+                    payload = {
+                        "model": groq_model,
+                        "messages": messages,
+                        "temperature": 0.35,
+                        "max_tokens": 700,
+                    }
+                    resp = httpx.post(url, headers=headers, json=payload, timeout=10.0)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        return data["choices"][0]["message"]["content"].strip()
             except Exception:
                 pass
 
