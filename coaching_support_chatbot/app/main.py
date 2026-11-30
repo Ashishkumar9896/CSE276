@@ -7,6 +7,7 @@ Website AI Academic Support and Admissions Assistant.
 from __future__ import annotations
 
 import logging
+import os
 import pathlib
 from typing import Any, cast
 
@@ -180,3 +181,12 @@ def root():
             "The React frontend is served separately (see frontend/ directory)."
         ),
     }
+
+
+# Optional single-server static frontend serving (set SERVE_FRONTEND=true in production)
+if os.getenv("SERVE_FRONTEND", "").lower() == "true":
+    _dist_dir = pathlib.Path(__file__).resolve().parent.parent / "frontend" / "dist"
+    if _dist_dir.exists():
+        from fastapi.staticfiles import StaticFiles
+
+        app.mount("/", StaticFiles(directory=str(_dist_dir), html=True), name="frontend")
