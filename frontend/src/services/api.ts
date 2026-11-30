@@ -1,7 +1,7 @@
 // src/services/api.ts
 // Centralized API service for all backend communication
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
