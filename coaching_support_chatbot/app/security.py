@@ -2,13 +2,13 @@
 Security utilities: password hashing, JWT tokens, auth dependencies.
 """
 from __future__ import annotations
-from datetime import datetime, timedelta, timezone
-from typing import Optional
 
-from passlib.context import CryptContext
-from jose import JWTError, jwt
+from datetime import UTC, datetime, timedelta
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
+from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from .config import get_settings
@@ -27,10 +27,10 @@ def verify_password(plain: str, hashed: str) -> bool:
     return _pwd_context.verify(plain, hashed)
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     settings = get_settings()
     payload = data.copy()
-    expire = datetime.now(timezone.utc) + (
+    expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=settings.access_token_expire_minutes)
     )
     payload["exp"] = expire
@@ -57,7 +57,7 @@ def get_current_admin(
     username: str = payload.get("sub", "")
     if not username:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload.")
-    admin = db.query(AdminUser).filter(AdminUser.username == username, AdminUser.is_active == True).first()
+    admin = db.query(AdminUser).filter(AdminUser.username == username, AdminUser.is_active.is_(True)).first()
     if not admin:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Admin account not found.")
     return admin

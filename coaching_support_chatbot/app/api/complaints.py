@@ -3,17 +3,23 @@ Complaint ticket API routes.
 Tickets are accessible via a lookup_token to prevent guessable ID enumeration.
 """
 from __future__ import annotations
+
 import secrets
 import string
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import ComplaintTicket, AdminUser
+from ..models import AdminUser, ComplaintTicket
 from ..schemas import (
-    ComplaintCreate, ComplaintStatusLookup, ComplaintPublicOut,
-    ComplaintAdminOut, ComplaintUpdate, PaginatedResponse
+    ComplaintAdminOut,
+    ComplaintCreate,
+    ComplaintPublicOut,
+    ComplaintStatusLookup,
+    ComplaintUpdate,
+    PaginatedResponse,
 )
 from ..security import get_current_admin
 
@@ -30,7 +36,7 @@ _VALID_CATEGORIES = {
 def _gen_ticket_ref() -> str:
     """Generate a readable ticket reference like TKT-20241028-AB3X."""
     suffix = "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(4))
-    date_str = datetime.now(timezone.utc).strftime("%Y%m%d")
+    date_str = datetime.now(UTC).strftime("%Y%m%d")
     return f"TKT-{date_str}-{suffix}"
 
 

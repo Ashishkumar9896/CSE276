@@ -2,14 +2,17 @@
 Demo class / counselling request API routes.
 """
 from __future__ import annotations
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import DemoRequest, AdminUser
+from ..models import AdminUser, DemoRequest
 from ..schemas import (
-    DemoRequestCreate, DemoRequestOut, DemoRequestAdminOut,
-    DemoRequestUpdate, PaginatedResponse
+    DemoRequestAdminOut,
+    DemoRequestCreate,
+    DemoRequestUpdate,
+    PaginatedResponse,
 )
 from ..security import get_current_admin
 

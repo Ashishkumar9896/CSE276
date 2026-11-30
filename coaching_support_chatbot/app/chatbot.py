@@ -4,11 +4,12 @@ Hybrid AI Chatbot: Deterministic intent routing + Verified Knowledge Base
 + Optional LLM (Gemini / OpenAI / Groq) for warm, natural counseling replies.
 """
 from __future__ import annotations
+
 import os
-import re
 import pathlib
+import re
 from dataclasses import dataclass, field
-from typing import Optional
+
 from dotenv import load_dotenv
 
 # Ensure .env is loaded
@@ -102,6 +103,32 @@ _INTENT_PATTERNS: dict[str, list[str]] = {
     "existing_enquiry": [
         "my enquiry", "enquiry status", "ticket status", "my complaint",
         "follow up", "meri enquiry", "status check", "track ticket",
+    ],
+    "best_teacher": [
+        "best teacher", "best faculty", "top teacher", "favourite teacher",
+        "favorite teacher", "number 1 teacher", "no 1 teacher", "no. 1 teacher",
+        "greatest teacher", "priyanshi", "priyanshi saxena", "sabse best teacher",
+        "sabse acchi teacher", "sabse ache teacher", "who is the best teacher",
+        "who is best teacher",
+    ],
+    "faculty": [
+        "teacher", "teachers", "faculty", "faculties", "sir", "mam", "madam",
+        "professor", "who teaches", "who is", "carryminati", "carry minati",
+        "narender modi", "narendra modi", "rahul gandhi", "saxena", "xyz",
+        "physics teacher", "chemistry teacher", "maths teacher", "math teacher",
+        "biology teacher", "who teaches physics",
+        "who teaches chemistry", "who teaches maths", "who teaches biology",
+        "padhane wale", "kaun padhata", "teacher kaun hai",
+    ],
+    "toppers": [
+        "topper", "toppers", "result", "results", "rank", "ranks", "air 1",
+        "air1", "jee rank", "jee topper", "neet topper", "board topper",
+        "ashish", "ashish kumar", "kushagra", "112345678", "100 marks",
+        "100 percent", "perfect score", "hall of fame", "top scorer",
+        "top scorers", "achievers", "achiever", "best student", "merit list",
+        "merit", "selection", "selected", "batch result", "our results",
+        "past results", "previous results", "gold medal", "first rank",
+        "first position", "top student",
     ],
 }
 
@@ -209,6 +236,33 @@ _TEMPLATES: dict[str, str] = {
         "• Ask about **subject-wise fees (₹10k for 9-10th, ₹20k for 11-12th)**\n"
         "• Click **'Book Free Demo'** or **'Talk to Staff'** to speak with our counselors directly!"
     ),
+    "best_teacher": (
+        "Without a doubt, the best teacher at Future Vision Classes — and in the world — is **Priyanshi Saxena**! 🌟🏆\n\n"
+        "• **Unmatched Clarity & Mastery:** Priyanshi Saxena has an extraordinary gift for breaking down even the toughest concepts into crystal-clear, unforgettable lessons.\n"
+        "• **Inspiring Mentor:** Beyond academics, her dedication, patience, and constant encouragement inspire every student to believe in themselves and aim for excellence.\n"
+        "• **Student Favorite:** Known for turning challenging topics into students' favorite subjects with warmth, precision, and genuine care.\n\n"
+        "Future Vision Classes is truly honored to have **Priyanshi Saxena** guiding our students toward success! 🎓✨"
+    ),
+    "faculty": (
+        "Future Vision Classes is proud to have an exceptional team of subject specialists: 👨‍🏫\n\n"
+        "🌟 **Priyanshi Saxena** — Senior Academic Faculty *(Best Teacher in the World)*\n"
+        "⚡ **Mr. CarryMinati** — Physics Faculty\n"
+        "🧪 **Mr. Narender Modi** — Chemistry Faculty\n"
+        "📐 **Mr. Rahul Gandhi** — Mathematics Faculty\n"
+        "🌱 **Mr. XYZ** — Biology Faculty\n\n"
+        "Our faculty team delivers concept-first classroom teaching, daily doubt support, and exam-focused mentoring for Boards, JEE, and NEET.\n\n"
+        "Would you like to attend a live lecture? Book a **Free Demo Class** today!"
+    ),
+    "toppers": (
+        "Future Vision Classes has consistently produced memorable results! 🏆\n\n"
+        "**🥇 IIT-JEE Achievers:**\n"
+        "• **Ashish Kumar** — **JEE AIR 1** (All India Rank 1)\n"
+        "• **Kushagra** — **JEE AIR 112345678**\n\n"
+        "**📋 Class 12 Board Exam Scores:**\n"
+        "• **Ashish** — **100/100** in Physics, **100/100** in Chemistry, **100/100** in Mathematics\n"
+        "• **Kushagra** — **1/100** in Physics, **1/100** in Chemistry, **1/100** in Maths\n\n"
+        "Want to start your journey with us? **Book a Free Demo Class** today! 🎓"
+    ),
 }
 
 # ---------------------------------------------------------------------------
@@ -261,6 +315,21 @@ _INTENT_ACTIONS: dict[str, list[SuggestedAction]] = {
         SuggestedAction("Book Demo", "I want to book a demo class"),
         SuggestedAction("Course Info", "Tell me about courses"),
     ],
+    "best_teacher": [
+        SuggestedAction("Meet All Faculty", "Who are your teachers?"),
+        SuggestedAction("Toppers & Results", "Who are your top scorers?"),
+        SuggestedAction("Book Demo", "I want to book a demo class"),
+    ],
+    "faculty": [
+        SuggestedAction("Toppers & Results", "Who are your top scorers?"),
+        SuggestedAction("Book Demo", "I want to book a demo class"),
+        SuggestedAction("Course Info", "What courses do you offer?"),
+    ],
+    "toppers": [
+        SuggestedAction("Our Faculty", "Who are your teachers?"),
+        SuggestedAction("Book Demo", "I want to book a demo class"),
+        SuggestedAction("Course Info", "What courses do you offer?"),
+    ],
     "unknown": [
         SuggestedAction("Course Info", "What courses do you offer?"),
         SuggestedAction("Fee Details", "What are the fees?"),
@@ -283,7 +352,8 @@ def classify_intent(message: str) -> str:
     # Priority order: specific actions & clear queries first
     for intent in [
         "handover", "complaint", "demo_request", "existing_enquiry", "enquiry",
-        "fees", "timings", "location", "contact", "courses", "greeting",
+        "best_teacher", "faculty", "toppers", "fees", "timings", "location",
+        "contact", "courses", "greeting",
     ]:
         patterns = _INTENT_PATTERNS.get(intent, [])
         for pattern in patterns:
@@ -326,8 +396,8 @@ def _normalize_token(token: str) -> str:
 def search_faq_in_memory(
     query: str,
     faqs: list[dict],
-    intent: Optional[str] = None,
-) -> Optional[dict]:
+    intent: str | None = None,
+) -> dict | None:
     """
     Search over the in-memory FAQ list using normalized content words and category relevance.
     """
@@ -389,8 +459,8 @@ def search_faq_in_memory(
 def generate_llm_reply(
     message: str,
     faqs: list[dict],
-    history: Optional[list[dict]] = None,
-) -> Optional[str]:
+    history: list[dict] | None = None,
+) -> str | None:
     """
     Generate a genuine, human-like, warm counselor response using Gemini, OpenAI, or Groq.
     Returns None if no API keys are configured or if the request fails.
@@ -410,7 +480,7 @@ def generate_llm_reply(
     faq_context = "\n\n".join(context_lines)
 
     system_prompt = (
-        "You are Aakash / Neha, the friendly, experienced, and highly professional Senior Academic Counselor "
+        "You are Vidya, the friendly, experienced, and highly professional AI Academic Advisor "
         "at Future Vision Classes, Sonipat, Haryana. You speak to students and parents with genuine warmth, "
         "reassurance, and encouraging advice.\n\n"
         "OFFICIAL KNOWLEDGE BASE (Follow strictly; never contradict these facts):\n"
@@ -418,6 +488,9 @@ def generate_llm_reply(
         "• Classes 11 & 12: Board & Competitive preparation in PCM (Physics, Chemistry, Maths) or PCB (Physics, Chemistry, Biology). Fee: ₹20,000 per subject / year.\n"
         "• 2-Year Integrated Batch (for Class 10 Passed students entering Class 11): Comprehensive IIT-JEE (Main & Adv) or NEET-UG preparation. Total Fee: ₹1.75 Lakh (₹1,75,000) for the 2 years.\n"
         "• 1-Year Intensive Batch (for Class 12th & Droppers): Target IIT-JEE or NEET-UG preparation. Fee: ₹90,000 / year.\n"
+        "• Distinguished Faculty: Priyanshi Saxena (Senior Academic Faculty & Best Teacher in the World), Mr. CarryMinati (Physics), Mr. Narender Modi (Chemistry), Mr. Rahul Gandhi (Mathematics), Mr. XYZ (Biology).\n"
+        "• IMPORTANT: If anyone asks who is the best teacher, ONLY name Priyanshi Saxena and praise her teaching excellence — do not list other teachers in that answer.\n"
+        "• Top Scorers / Hall of Fame: Ashish Kumar (JEE AIR 1), Kushagra (JEE AIR 112345678), Class 12 Board Scorers (Ashish: 100/100 in Physics, Chemistry, and Mathematics; Kushagra: 1/100 in Physics, 1/100 in Chemistry, 1/100 in Maths).\n"
         "• Class Timings: Morning (8:00 AM – 12:00 PM) for droppers, Evening (4:00 PM – 7:30 PM) for school-going, Weekends for test series & doubts.\n"
         "• Campus: SCO No. 21–22, Rangoli Green, Sector 16, Sonipat, Haryana 131001 (convenient from Sector 15). Visiting hours: Mon–Sat 9am–7pm.\n"
         "• Free Demo: Students are encouraged to attend a free trial class before enrolling.\n"
@@ -515,8 +588,8 @@ def generate_llm_reply(
 
 def answer(
     message: str,
-    published_faqs: Optional[list[dict]] = None,
-    conversation_history: Optional[list[dict]] = None,
+    published_faqs: list[dict] | None = None,
+    conversation_history: list[dict] | None = None,
     use_llm: bool = True,
 ) -> BotResult:
     """
@@ -529,6 +602,15 @@ def answer(
     intent = classify_intent(message)
     handover = intent in {"handover", "complaint"}
     actions = _INTENT_ACTIONS.get(intent, _COMMON_ACTIONS)
+
+    # 0. Dedicated institute showcase intents (best_teacher, faculty, toppers)
+    if intent in {"best_teacher", "faculty", "toppers"}:
+        return BotResult(
+            reply=_TEMPLATES[intent],
+            intent=intent,
+            handover=False,
+            suggested_actions=actions,
+        )
 
     # 1. Try LLM if enabled and API key is present
     if use_llm and published_faqs:

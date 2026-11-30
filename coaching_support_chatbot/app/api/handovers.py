@@ -2,13 +2,18 @@
 Human handover API routes.
 """
 from __future__ import annotations
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import HumanHandover, Conversation, AdminUser
+from ..models import AdminUser, ChatMessage, Conversation, HumanHandover
 from ..schemas import (
-    HandoverCreate, HandoverOut, HandoverAdminOut, HandoverUpdate, PaginatedResponse
+    HandoverAdminOut,
+    HandoverCreate,
+    HandoverOut,
+    HandoverUpdate,
+    PaginatedResponse,
 )
 from ..security import get_current_admin
 
@@ -20,10 +25,13 @@ _VALID_STATUSES = {"pending", "in_progress", "resolved", "cancelled"}
 @router.post("", status_code=201, response_model=HandoverOut)
 def create_handover(payload: HandoverCreate, db: Session = Depends(get_db)):
     """
-    Request human assistance. Records a handover request.
-    Does NOT notify centre staff automatically in this prototype.
+    Request human assistance. Records or updates a handover request
+    with visitor contact details and conversation summary.
     """
     conversation = None
+    existing_handover = None
+    summary = None
+
     if payload.session_token:
         conversation = (
             db.query(Conversation)
@@ -32,12 +40,52 @@ def create_handover(payload: HandoverCreate, db: Session = Depends(get_db)):
         )
         if conversation:
             conversation.status = "human_handover"
+            if payload.customer_name:
+                conversation.customer_name = payload.customer_name
+            if payload.customer_phone:
+                conversation.customer_phone = payload.customer_phone
+            if payload.customer_phone:
+                conversation.consent_to_contact = True
+
+            existing_handover = (
+                db.query(HumanHandover)
+                .filter(
+                    HumanHandover.conversation_id == conversation.id,
+                    HumanHandover.status == "pending",
+                )
+                .order_by(HumanHandover.created_at.desc())
+                .first()
+            )
+            past_msgs = (
+                db.query(ChatMessage)
+                .filter(ChatMessage.conversation_id == conversation.id)
+                .order_by(ChatMessage.created_at.desc())
+                .limit(6)
+                .all()
+            )
+            if past_msgs:
+                summary = " | ".join(
+                    f"{m.sender}: {m.body[:100]}" for m in reversed(past_msgs)
+                )
+
+    if existing_handover:
+        if payload.customer_name:
+            existing_handover.customer_name = payload.customer_name
+        if payload.customer_phone:
+            existing_handover.customer_phone = payload.customer_phone
+        existing_handover.preferred_contact_method = payload.preferred_contact_method
+        if summary and not existing_handover.conversation_summary:
+            existing_handover.conversation_summary = summary
+        db.commit()
+        db.refresh(existing_handover)
+        return HandoverOut.model_validate(existing_handover)
 
     handover = HumanHandover(
         conversation_id=conversation.id if conversation else None,
         customer_name=payload.customer_name,
         customer_phone=payload.customer_phone,
         preferred_contact_method=payload.preferred_contact_method,
+        conversation_summary=summary,
         status="pending",
     )
     db.add(handover)

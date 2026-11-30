@@ -2,11 +2,12 @@
 Feedback API routes.
 """
 from __future__ import annotations
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Feedback, Conversation, ChatMessage
+from ..models import Conversation, Feedback
 from ..schemas import FeedbackCreate, FeedbackOut
 
 router = APIRouter(prefix="/api/feedback", tags=["feedback"])

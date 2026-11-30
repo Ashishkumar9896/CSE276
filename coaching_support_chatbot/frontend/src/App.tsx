@@ -1,15 +1,50 @@
 // src/App.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChatWidget } from './components/ChatWidget';
 import { EnquiryForm } from './components/EnquiryForm';
 import { DemoRequestForm } from './components/DemoRequestForm';
 import { ComplaintForm } from './components/ComplaintForm';
+import { AdminPortal } from './components/AdminPortal';
+import { faqApi } from './services/api';
+import type { FAQ } from './types';
 
 export const App: React.FC = () => {
   const [activeModal, setActiveModal] = useState<'enquiry' | 'demo' | 'complaint' | null>(null);
+  const [showAdmin, setShowAdmin] = useState<boolean>(
+    () => window.location.hash === '#admin' || window.location.pathname === '/admin'
+  );
+  const [faqQuery, setFaqQuery] = useState('courses');
+  const [faqResults, setFaqResults] = useState<FAQ[]>([]);
+  const [openFaqId, setOpenFaqId] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const term = faqQuery.trim() || 'courses';
+    faqApi.search(term)
+      .then((items) => {
+        if (active && Array.isArray(items)) {
+          setFaqResults((items as FAQ[]).slice(0, 6));
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [faqQuery]);
+
+  if (showAdmin) {
+    return (
+      <AdminPortal
+        onBack={() => {
+          setShowAdmin(false);
+          if (window.location.hash === '#admin') {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+        }}
+      />
+    );
+  }
 
   const openChat = () => {
-    const toggle = document.querySelector('.chat-toggle') as HTMLButtonElement | null;
+    const toggle = document.querySelector('.cw-fab') as HTMLButtonElement | null;
     toggle?.click();
   };
 
@@ -43,12 +78,23 @@ export const App: React.FC = () => {
             <a href="#why-us" className="navbar__link">Why Us</a>
             <a href="#timings" className="navbar__link">Batch Timings</a>
             <a href="#campus" className="navbar__link">Campus</a>
+            <a href="#faqs" className="navbar__link">FAQs</a>
             <button
               className="navbar__link"
               style={{ background: 'none', border: 'none', cursor: 'pointer' }}
               onClick={() => setActiveModal('complaint')}
             >
               Support Portal
+            </button>
+            <button
+              className="navbar__link"
+              style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              onClick={() => {
+                window.location.hash = '#admin';
+                setShowAdmin(true);
+              }}
+            >
+              Admin
             </button>
             <button
               className="btn btn--secondary btn--sm"
@@ -380,6 +426,196 @@ export const App: React.FC = () => {
           </div>
         </section>
 
+        {/* Live Searchable FAQ Section */}
+        <section id="faqs" style={{ marginBottom: 'var(--space-16)' }}>
+          <div style={{ textAlign: 'center', marginBottom: 'var(--space-8)' }}>
+            <span className="badge badge--info" style={{ marginBottom: 'var(--space-2)' }}>HELP CENTER</span>
+            <h2>Frequently Asked Questions</h2>
+            <p style={{ color: 'var(--clr-gray-500)', maxWidth: '600px', margin: '0 auto var(--space-4)' }}>
+              Search instant answers about our batches, fees, timings, scholarships, and admissions.
+            </p>
+            <div style={{ maxWidth: '480px', margin: '0 auto', display: 'flex', gap: '8px' }}>
+              <input
+                className="form-input"
+                placeholder="Search FAQs (e.g., fees, JEE, timings, scholarship)..."
+                value={faqQuery === 'courses' ? '' : faqQuery}
+                onChange={e => setFaqQuery(e.target.value || 'courses')}
+              />
+            </div>
+          </div>
+
+          <div style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            {faqResults.length === 0 ? (
+              <div className="card" style={{ textAlign: 'center', color: 'var(--clr-gray-500)' }}>
+                No matching FAQs found. Ask our AI Academic Advisor in the bottom-right corner!
+              </div>
+            ) : (
+              faqResults.map(faq => {
+                const isExpanded = openFaqId === faq.id;
+                return (
+                  <div
+                    key={faq.id}
+                    className="card"
+                    style={{ padding: 'var(--space-4)', cursor: 'pointer' }}
+                    onClick={() => setOpenFaqId(isExpanded ? null : faq.id)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--clr-navy)' }}>
+                        <span className="badge badge--info" style={{ marginRight: '8px', fontSize: '0.7rem' }}>{faq.category}</span>
+                        {faq.question}
+                      </div>
+                      <span style={{ fontWeight: 700, color: 'var(--clr-blue)' }}>{isExpanded ? '−' : '+'}</span>
+                    </div>
+                    {isExpanded && (
+                      <div style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--clr-gray-100)', fontSize: '0.9rem', color: 'var(--clr-gray-600)', lineHeight: 1.6 }}>
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        {/* Faculty Section */}
+        <section id="faculty" style={{ marginBottom: 'var(--space-16)' }}>
+          <div className="section-title-group">
+            <div className="section-kicker">Meet the Experts</div>
+            <h2 className="section-title">Our Distinguished Faculty</h2>
+            <p className="section-desc">
+              Learn from subject specialists who have shaped hundreds of IIT-JEE and NEET rankers.
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-5)' }}>
+            {/* Priyanshi Saxena — highlighted as "Best Teacher" */}
+            <div style={{
+              background: 'linear-gradient(135deg, #0f2044 0%, #1d4ed8 100%)',
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-6)',
+              textAlign: 'center',
+              color: '#fff',
+              boxShadow: '0 8px 32px rgba(29,78,216,0.35)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}>
+              <div style={{ position: 'absolute', top: '10px', right: '12px', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', background: '#fbbf24', color: '#1e1a00', padding: '2px 8px', borderRadius: '20px' }}>⭐ Best Teacher in the World</div>
+              <div style={{ width: '72px', height: '72px', borderRadius: '50%', background: 'rgba(255,255,255,0.18)', border: '3px solid rgba(255,255,255,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', margin: '0 auto var(--space-3)' }}>👩‍🏫</div>
+              <div style={{ fontWeight: 800, fontSize: '1rem', marginBottom: '4px' }}>Priyanshi Saxena</div>
+              <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.75)', marginBottom: 'var(--space-2)' }}>Senior Academic Mentor</div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(255,255,255,0.14)', borderRadius: '20px', padding: '3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>🏆 Best Educator Award</div>
+            </div>
+
+            {[
+              { name: 'Mr. CarryMinati', subject: 'Physics', emoji: '⚡', icon: '👨‍🔬', color: '#eff6ff', accent: '#1d4ed8', border: '#bfdbfe' },
+              { name: 'Mr. Narender Modi', subject: 'Chemistry', emoji: '🧪', icon: '👨‍🔬', color: '#f0fdf4', accent: '#059669', border: '#bbf7d0' },
+              { name: 'Mr. Rahul Gandhi', subject: 'Mathematics', emoji: '📐', icon: '👨‍💼', color: '#fefce8', accent: '#b45309', border: '#fde68a' },
+              { name: 'Mr. XYZ', subject: 'Biology', emoji: '🌱', icon: '👨‍🏫', color: '#f5f3ff', accent: '#7c3aed', border: '#ddd6fe' },
+            ].map(f => (
+              <div key={f.name} style={{ background: f.color, border: `1.5px solid ${f.border}`, borderRadius: 'var(--radius-xl)', padding: 'var(--space-5)', textAlign: 'center', boxShadow: 'var(--shadow-sm)', transition: 'all var(--transition)' }}
+                onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-4px)')}
+                onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}>
+                <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#fff', border: `2.5px solid ${f.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', margin: '0 auto var(--space-3)', boxShadow: `0 4px 12px ${f.border}` }}>{f.icon}</div>
+                <div style={{ fontWeight: 800, fontSize: '0.9375rem', color: 'var(--clr-navy)', marginBottom: '4px' }}>{f.name}</div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#fff', border: `1px solid ${f.border}`, borderRadius: '20px', padding: '3px 10px', fontSize: '0.75rem', fontWeight: 700, color: f.accent }}>{f.emoji} {f.subject}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Hall of Fame — Top Scorers */}
+        <section id="toppers" style={{ marginBottom: 'var(--space-16)' }}>
+          <div className="section-title-group">
+            <div className="section-kicker">Our Pride</div>
+            <h2 className="section-title">🏆 Hall of Fame — Top Scorers</h2>
+            <p className="section-desc">Students who achieved excellence under the guidance of Future Vision Classes faculty.</p>
+          </div>
+
+          {/* JEE Rankers */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-5)', marginBottom: 'var(--space-6)' }}>
+            {/* Ashish Kumar — JEE AIR 1 */}
+            <div style={{
+              background: 'linear-gradient(135deg, #0f2044 0%, #1d4ed8 60%, #6366f1 100%)',
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-6)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-5)',
+              flexWrap: 'wrap',
+              color: '#fff',
+              boxShadow: '0 12px 40px rgba(29,78,216,0.35)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}>
+              <div style={{ position: 'absolute', right: '-14px', top: '-14px', fontSize: '6rem', opacity: 0.08 }}>🏆</div>
+              <div style={{ width: '68px', height: '68px', borderRadius: '50%', background: 'rgba(255,255,255,0.18)', border: '3px solid rgba(255,255,255,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', flexShrink: 0 }}>🥇</div>
+              <div style={{ flex: 1, minWidth: '160px' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#fbbf24', marginBottom: '4px' }}>IIT-JEE Main &amp; Advanced</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 900, marginBottom: '2px' }}>Ashish Kumar</div>
+                <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>All India Rank 1 · IIT-JEE</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.14)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-3) var(--space-4)', textAlign: 'center', flexShrink: 0 }}>
+                <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#fbbf24' }}>AIR 1</div>
+                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.7)' }}>National Rank</div>
+              </div>
+            </div>
+
+            {/* Kushagra — JEE AIR 112345678 */}
+            <div style={{
+              background: 'linear-gradient(135deg, #1e293b 0%, #334155 60%, #475569 100%)',
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-6)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-5)',
+              flexWrap: 'wrap',
+              color: '#fff',
+              boxShadow: '0 10px 30px rgba(15,23,42,0.25)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}>
+              <div style={{ width: '68px', height: '68px', borderRadius: '50%', background: 'rgba(255,255,255,0.14)', border: '3px solid rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.75rem', flexShrink: 0 }}>🎯</div>
+              <div style={{ flex: 1, minWidth: '160px' }}>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#93c5fd', marginBottom: '4px' }}>IIT-JEE Ranker</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 900, marginBottom: '2px' }}>Kushagra</div>
+                <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>JEE Aspirant · Sector 16, Sonipat</div>
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.12)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-3) var(--space-4)', textAlign: 'center', flexShrink: 0 }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#93c5fd' }}>AIR 112345678</div>
+                <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.7)' }}>JEE Rank</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Class 12 Board Toppers */}
+          <div>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--clr-navy)', marginBottom: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              📋 Class 12 Board Exam — Subject Scores
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-4)' }}>
+              {[
+                { name: 'Ashish', score: '100 / 100', subject: 'Physics', badge: 'Perfect', color: '#eff6ff', border: '#bfdbfe', accent: '#1d4ed8', emoji: '⚡' },
+                { name: 'Ashish', score: '100 / 100', subject: 'Chemistry', badge: 'Perfect', color: '#f0fdf4', border: '#bbf7d0', accent: '#059669', emoji: '🧪' },
+                { name: 'Ashish', score: '100 / 100', subject: 'Mathematics', badge: 'Perfect', color: '#fefce8', border: '#fde68a', accent: '#b45309', emoji: '📐' },
+                { name: 'Kushagra', score: '1 / 100', subject: 'Physics', badge: 'Board', color: '#f8fafc', border: '#cbd5e1', accent: '#475569', emoji: '⚡' },
+                { name: 'Kushagra', score: '1 / 100', subject: 'Chemistry', badge: 'Board', color: '#f8fafc', border: '#cbd5e1', accent: '#475569', emoji: '🧪' },
+                { name: 'Kushagra', score: '1 / 100', subject: 'Maths', badge: 'Board', color: '#f8fafc', border: '#cbd5e1', accent: '#475569', emoji: '📐' },
+              ].map((t, i) => (
+                <div key={i} style={{ background: t.color, border: `1.5px solid ${t.border}`, borderRadius: 'var(--radius-lg)', padding: 'var(--space-5)', display: 'flex', alignItems: 'center', gap: 'var(--space-4)', boxShadow: 'var(--shadow-sm)' }}>
+                  <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: '#fff', border: `2px solid ${t.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>{t.emoji}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--clr-navy)' }}>{t.name}</div>
+                    <div style={{ fontSize: '0.8rem', color: t.accent, fontWeight: 700 }}>{t.subject} · Class 12 Board</div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 900, color: t.accent, marginTop: '2px' }}>{t.score}</div>
+                  </div>
+                  <div style={{ background: t.accent, color: '#fff', borderRadius: '8px', padding: '4px 10px', fontSize: '0.75rem', fontWeight: 800, flexShrink: 0 }}>{t.badge}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Student Support Banner */}
         <section style={{
           background: 'linear-gradient(135deg, var(--clr-navy) 0%, var(--clr-navy-dark) 100%)',
@@ -477,8 +713,17 @@ export const App: React.FC = () => {
               </p>
             </div>
           </div>
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 'var(--space-6)', textAlign: 'center', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.5)' }}>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 'var(--space-6)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.5)' }}>
             <p style={{ margin: 0 }}>© 2026 Future Vision Classes. All Rights Reserved. • Designed for Academic & Student Excellence.</p>
+            <button
+              onClick={() => {
+                window.location.hash = '#admin';
+                setShowAdmin(true);
+              }}
+              style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.65)', cursor: 'pointer', fontSize: '0.8125rem', textDecoration: 'underline' }}
+            >
+              Staff / Admin Portal
+            </button>
           </div>
         </div>
       </footer>

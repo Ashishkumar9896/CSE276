@@ -2,20 +2,22 @@
 Chat API routes.
 """
 from __future__ import annotations
+
 import secrets
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from ..chatbot import BotResult, answer
 from ..database import get_db
-from ..models import Conversation, ChatMessage, FAQ, HumanHandover
+from ..models import FAQ, ChatMessage, Conversation, HumanHandover
 from ..schemas import ChatRequest, ChatResponse, SuggestedAction as SuggestedActionSchema
-from ..chatbot import answer, BotResult
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
 
 def _get_published_faqs(db: Session) -> list[dict]:
-    faqs = db.query(FAQ).filter(FAQ.is_published == True).all()
+    faqs = db.query(FAQ).filter(FAQ.is_published.is_(True)).all()
     return [
         {
             "id": f.id,

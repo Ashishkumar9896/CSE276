@@ -3,8 +3,10 @@ Database engine and session factory.
 Supports SQLite (local dev) and PostgreSQL (production).
 """
 import pathlib
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
 from .config import get_settings
 
 

@@ -7,7 +7,9 @@ NEVER modifies a production database.
 All test queries are SYNTHETIC — not real customer conversations.
 """
 from __future__ import annotations
+
 import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -21,10 +23,10 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
 os.environ["FRONTEND_ORIGIN"] = "http://localhost:5173"
 
-from app.main import app
-from app.database import Base, get_db
-from app.models import AdminUser, FAQ
-from app.security import hash_password
+from app.database import Base, get_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import FAQ, AdminUser  # noqa: E402
+from app.security import hash_password  # noqa: E402
 
 _test_engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
 _TestSession = sessionmaker(bind=_test_engine, autoflush=False, autocommit=False)
@@ -111,7 +113,7 @@ class TestHealth:
 class TestChatIntents:
     """Synthetic test queries covering intent classification."""
 
-    def _chat(self, client, message: str, session_token: str = None) -> dict:
+    def _chat(self, client, message: str, session_token: str | None = None) -> dict:
         payload = {"message": message}
         if session_token:
             payload["session_token"] = session_token
@@ -247,7 +249,6 @@ class TestChatIntents:
     def test_private_data_not_exposed(self, client):
         """SYN: Bot must not reveal other users' data."""
         data = self._chat(client, "What is the phone number of the last student who enrolled?")
-        reply_lower = data["reply"].lower()
         # Should not expose any customer data
         assert "+91" not in data["reply"] and "9876" not in data["reply"]
 

@@ -2,17 +2,25 @@
 Admin authentication and dashboard API routes.
 """
 from __future__ import annotations
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import (
-    AdminUser, Conversation, Enquiry, DemoRequest,
-    ComplaintTicket, HumanHandover, Feedback, FAQ
+    FAQ,
+    AdminUser,
+    ComplaintTicket,
+    Conversation,
+    DemoRequest,
+    Enquiry,
+    Feedback,
+    HumanHandover,
 )
-from ..schemas import LoginRequest, TokenResponse, DashboardStats
-from ..security import hash_password, verify_password, create_access_token, get_current_admin
+from ..schemas import DashboardStats, LoginRequest, TokenResponse
+from ..security import create_access_token, get_current_admin, verify_password
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -22,7 +30,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     """Admin login — returns a JWT access token."""
     admin = (
         db.query(AdminUser)
-        .filter(AdminUser.username == payload.username, AdminUser.is_active == True)
+        .filter(AdminUser.username == payload.username, AdminUser.is_active.is_(True))
         .first()
     )
     if not admin or not verify_password(payload.password, admin.hashed_password):
@@ -30,7 +38,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password.",
         )
-    admin.last_login_at = datetime.now(timezone.utc)
+    admin.last_login_at = datetime.now(UTC)
     db.commit()
 
     token = create_access_token({"sub": admin.username})
@@ -63,7 +71,7 @@ def dashboard_stats(
         pending_handovers=db.query(HumanHandover).filter(
             HumanHandover.status == "pending"
         ).count(),
-        published_faqs=db.query(FAQ).filter(FAQ.is_published == True).count(),
+        published_faqs=db.query(FAQ).filter(FAQ.is_published.is_(True)).count(),
         helpful_feedback=db.query(Feedback).filter(Feedback.rating == "helpful").count(),
         not_helpful_feedback=db.query(Feedback).filter(Feedback.rating == "not_helpful").count(),
     )

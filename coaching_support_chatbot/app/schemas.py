@@ -2,11 +2,11 @@
 Pydantic v2 schemas for request/response validation.
 """
 from __future__ import annotations
+
 import re
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict, field_validator
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -44,15 +44,15 @@ class TokenResponse(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
-    session_token: Optional[str] = Field(default=None, max_length=64)
+    session_token: str | None = Field(default=None, max_length=64)
     # Optional identity for follow-up; never required
-    customer_name: Optional[str] = Field(default=None, max_length=120)
-    customer_phone: Optional[str] = Field(default=None, max_length=30)
+    customer_name: str | None = Field(default=None, max_length=120)
+    customer_phone: str | None = Field(default=None, max_length=30)
     consent_to_contact: bool = False
 
     @field_validator("customer_phone", mode="before")
     @classmethod
-    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+    def validate_phone(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
         return _validate_indian_phone(v)
@@ -76,7 +76,7 @@ class MessageOut(BaseModel):
     id: int
     sender: str
     body: str
-    intent: Optional[str]
+    intent: str | None
     created_at: datetime
 
 
@@ -97,22 +97,22 @@ class FAQCreate(BaseModel):
     category: str = Field(min_length=1, max_length=60)
     question: str = Field(min_length=5, max_length=500)
     answer: str = Field(min_length=5, max_length=3000)
-    source_url: Optional[str] = Field(default=None, max_length=500)
+    source_url: str | None = Field(default=None, max_length=500)
     source_type: str = Field(default="unverified", max_length=60)
     verification_status: str = Field(default="pending", max_length=30)
     is_published: bool = False
-    internal_notes: Optional[str] = Field(default=None, max_length=2000)
+    internal_notes: str | None = Field(default=None, max_length=2000)
 
 
 class FAQUpdate(BaseModel):
-    category: Optional[str] = Field(default=None, max_length=60)
-    question: Optional[str] = Field(default=None, max_length=500)
-    answer: Optional[str] = Field(default=None, max_length=3000)
-    source_url: Optional[str] = Field(default=None, max_length=500)
-    source_type: Optional[str] = Field(default=None, max_length=60)
-    verification_status: Optional[str] = Field(default=None, max_length=30)
-    is_published: Optional[bool] = None
-    internal_notes: Optional[str] = Field(default=None, max_length=2000)
+    category: str | None = Field(default=None, max_length=60)
+    question: str | None = Field(default=None, max_length=500)
+    answer: str | None = Field(default=None, max_length=3000)
+    source_url: str | None = Field(default=None, max_length=500)
+    source_type: str | None = Field(default=None, max_length=60)
+    verification_status: str | None = Field(default=None, max_length=30)
+    is_published: bool | None = None
+    internal_notes: str | None = Field(default=None, max_length=2000)
 
 
 class FAQOut(BaseModel):
@@ -122,12 +122,12 @@ class FAQOut(BaseModel):
     category: str
     question: str
     answer: str
-    source_url: Optional[str]
+    source_url: str | None
     source_type: str
     verification_status: str
-    last_checked: Optional[datetime]
+    last_checked: datetime | None
     is_published: bool
-    internal_notes: Optional[str]
+    internal_notes: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -150,9 +150,9 @@ class FAQPublicOut(BaseModel):
 class EnquiryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     phone: str = Field(min_length=10, max_length=30)
-    course_interest: Optional[str] = Field(default=None, max_length=120)
-    preferred_callback_time: Optional[str] = Field(default=None, max_length=120)
-    message: Optional[str] = Field(default=None, max_length=2000)
+    course_interest: str | None = Field(default=None, max_length=120)
+    preferred_callback_time: str | None = Field(default=None, max_length=120)
+    message: str | None = Field(default=None, max_length=2000)
     consent_to_contact: bool
 
     @field_validator("phone", mode="before")
@@ -173,9 +173,9 @@ class EnquiryOut(BaseModel):
     id: int
     name: str
     phone: str
-    course_interest: Optional[str]
-    preferred_callback_time: Optional[str]
-    message: Optional[str]
+    course_interest: str | None
+    preferred_callback_time: str | None
+    message: str | None
     consent_to_contact: bool
     status: str
     created_at: datetime
@@ -183,12 +183,12 @@ class EnquiryOut(BaseModel):
 
 
 class EnquiryAdminOut(EnquiryOut):
-    admin_notes: Optional[str]
+    admin_notes: str | None
 
 
 class EnquiryUpdate(BaseModel):
-    status: Optional[str] = Field(default=None, max_length=30)
-    admin_notes: Optional[str] = Field(default=None, max_length=2000)
+    status: str | None = Field(default=None, max_length=30)
+    admin_notes: str | None = Field(default=None, max_length=2000)
 
 
 # ---------------------------------------------------------------------------
@@ -198,10 +198,10 @@ class EnquiryUpdate(BaseModel):
 class DemoRequestCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     phone: str = Field(min_length=10, max_length=30)
-    course_interest: Optional[str] = Field(default=None, max_length=120)
-    preferred_date: Optional[str] = Field(default=None, max_length=30)
-    preferred_time: Optional[str] = Field(default=None, max_length=60)
-    message: Optional[str] = Field(default=None, max_length=2000)
+    course_interest: str | None = Field(default=None, max_length=120)
+    preferred_date: str | None = Field(default=None, max_length=30)
+    preferred_time: str | None = Field(default=None, max_length=60)
+    message: str | None = Field(default=None, max_length=2000)
     consent_to_contact: bool
 
     @field_validator("phone", mode="before")
@@ -222,10 +222,10 @@ class DemoRequestOut(BaseModel):
     id: int
     name: str
     phone: str
-    course_interest: Optional[str]
-    preferred_date: Optional[str]
-    preferred_time: Optional[str]
-    message: Optional[str]
+    course_interest: str | None
+    preferred_date: str | None
+    preferred_time: str | None
+    message: str | None
     consent_to_contact: bool
     status: str
     created_at: datetime
@@ -233,12 +233,12 @@ class DemoRequestOut(BaseModel):
 
 
 class DemoRequestAdminOut(DemoRequestOut):
-    admin_notes: Optional[str]
+    admin_notes: str | None
 
 
 class DemoRequestUpdate(BaseModel):
-    status: Optional[str] = Field(default=None, max_length=30)
-    admin_notes: Optional[str] = Field(default=None, max_length=2000)
+    status: str | None = Field(default=None, max_length=30)
+    admin_notes: str | None = Field(default=None, max_length=2000)
 
 
 # ---------------------------------------------------------------------------
@@ -247,14 +247,14 @@ class DemoRequestUpdate(BaseModel):
 
 class ComplaintCreate(BaseModel):
     customer_name: str = Field(min_length=1, max_length=120)
-    customer_phone: Optional[str] = Field(default=None, max_length=30)
+    customer_phone: str | None = Field(default=None, max_length=30)
     category: str = Field(default="general", max_length=60)
     description: str = Field(min_length=10, max_length=3000)
     priority: str = Field(default="normal", max_length=20)
 
     @field_validator("customer_phone", mode="before")
     @classmethod
-    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+    def validate_phone(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
         return _validate_indian_phone(v)
@@ -278,23 +278,23 @@ class ComplaintAdminOut(BaseModel):
     id: int
     ticket_ref: str
     customer_name: str
-    customer_phone: Optional[str]
+    customer_phone: str | None
     category: str
     description: str
     priority: str
     status: str
-    assigned_agent: Optional[str]
-    resolution_notes: Optional[str]
-    admin_notes: Optional[str]
+    assigned_agent: str | None
+    resolution_notes: str | None
+    admin_notes: str | None
     created_at: datetime
     updated_at: datetime
 
 
 class ComplaintUpdate(BaseModel):
-    status: Optional[str] = Field(default=None, max_length=30)
-    assigned_agent: Optional[str] = Field(default=None, max_length=120)
-    resolution_notes: Optional[str] = Field(default=None, max_length=3000)
-    admin_notes: Optional[str] = Field(default=None, max_length=2000)
+    status: str | None = Field(default=None, max_length=30)
+    assigned_agent: str | None = Field(default=None, max_length=120)
+    resolution_notes: str | None = Field(default=None, max_length=3000)
+    admin_notes: str | None = Field(default=None, max_length=2000)
 
 
 # ---------------------------------------------------------------------------
@@ -302,14 +302,14 @@ class ComplaintUpdate(BaseModel):
 # ---------------------------------------------------------------------------
 
 class HandoverCreate(BaseModel):
-    session_token: Optional[str] = Field(default=None, max_length=64)
-    customer_name: Optional[str] = Field(default=None, max_length=120)
-    customer_phone: Optional[str] = Field(default=None, max_length=30)
+    session_token: str | None = Field(default=None, max_length=64)
+    customer_name: str | None = Field(default=None, max_length=120)
+    customer_phone: str | None = Field(default=None, max_length=30)
     preferred_contact_method: str = Field(default="phone", max_length=30)
 
     @field_validator("customer_phone", mode="before")
     @classmethod
-    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+    def validate_phone(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
         return _validate_indian_phone(v)
@@ -325,20 +325,20 @@ class HandoverOut(BaseModel):
 class HandoverAdminOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    customer_name: Optional[str]
-    customer_phone: Optional[str]
+    customer_name: str | None
+    customer_phone: str | None
     preferred_contact_method: str
-    conversation_summary: Optional[str]
-    last_intent: Optional[str]
+    conversation_summary: str | None
+    last_intent: str | None
     status: str
-    admin_notes: Optional[str]
+    admin_notes: str | None
     created_at: datetime
     updated_at: datetime
 
 
 class HandoverUpdate(BaseModel):
-    status: Optional[str] = Field(default=None, max_length=30)
-    admin_notes: Optional[str] = Field(default=None, max_length=2000)
+    status: str | None = Field(default=None, max_length=30)
+    admin_notes: str | None = Field(default=None, max_length=2000)
 
 
 # ---------------------------------------------------------------------------
@@ -346,11 +346,11 @@ class HandoverUpdate(BaseModel):
 # ---------------------------------------------------------------------------
 
 class FeedbackCreate(BaseModel):
-    session_token: Optional[str] = Field(default=None, max_length=64)
-    message_id: Optional[int] = None
+    session_token: str | None = Field(default=None, max_length=64)
+    message_id: int | None = None
     rating: str = Field(pattern="^(helpful|not_helpful)$")
-    comment: Optional[str] = Field(default=None, max_length=2000)
-    unanswered_question: Optional[str] = Field(default=None, max_length=1000)
+    comment: str | None = Field(default=None, max_length=2000)
+    unanswered_question: str | None = Field(default=None, max_length=1000)
 
 
 class FeedbackOut(BaseModel):

@@ -101,6 +101,19 @@ export const feedbackApi = {
 };
 
 // ---------------------------------------------------------------------------
+// Handovers (public callback request from chat)
+// ---------------------------------------------------------------------------
+
+export const handoverApi = {
+  create: (payload: {
+    session_token?: string;
+    customer_name?: string;
+    customer_phone?: string;
+    preferred_contact_method: string;
+  }) => request('/api/handovers', { method: 'POST', body: JSON.stringify(payload) }),
+};
+
+// ---------------------------------------------------------------------------
 // FAQs (public)
 // ---------------------------------------------------------------------------
 

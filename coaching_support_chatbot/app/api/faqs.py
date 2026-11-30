@@ -2,16 +2,16 @@
 FAQ API routes — public search and admin management.
 """
 from __future__ import annotations
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import FAQ, AdminUser
-from ..schemas import (
-    FAQCreate, FAQUpdate, FAQOut, FAQPublicOut, PaginatedResponse
-)
+from ..schemas import FAQCreate, FAQOut, FAQPublicOut, FAQUpdate, PaginatedResponse
 from ..security import get_current_admin
 
 router = APIRouter(prefix="/api/faqs", tags=["faqs"])
@@ -33,7 +33,7 @@ def search_faqs(
         faqs = (
             db.query(FAQ)
             .filter(
-                FAQ.is_published == True,
+                FAQ.is_published.is_(True),
                 or_(
                     FAQ.question.ilike(f"%{word}%"),
                     FAQ.answer.ilike(f"%{word}%"),
@@ -54,7 +54,7 @@ def list_categories(db: Session = Depends(get_db)):
     """Public: list available FAQ categories."""
     cats = (
         db.query(FAQ.category)
-        .filter(FAQ.is_published == True)
+        .filter(FAQ.is_published.is_(True))
         .distinct()
         .all()
     )
@@ -75,7 +75,7 @@ def list_faqs(
     if category:
         q = q.filter(FAQ.category == category)
     if published_only:
-        q = q.filter(FAQ.is_published == True)
+        q = q.filter(FAQ.is_published.is_(True))
     total = q.count()
     items = (
         q.order_by(FAQ.id)
@@ -133,7 +133,7 @@ def update_faq(
         raise HTTPException(404, "FAQ not found.")
     for field, value in payload.model_dump(exclude_none=True).items():
         setattr(f, field, value)
-    f.last_checked = datetime.now(timezone.utc)
+    f.last_checked = datetime.now(UTC)
     db.commit()
     db.refresh(f)
     return FAQOut.model_validate(f)

@@ -2,14 +2,13 @@
 Enquiry (admission / callback) API routes.
 """
 from __future__ import annotations
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Enquiry, AdminUser
-from ..schemas import (
-    EnquiryCreate, EnquiryOut, EnquiryAdminOut, EnquiryUpdate, PaginatedResponse
-)
+from ..models import AdminUser, Enquiry
+from ..schemas import EnquiryAdminOut, EnquiryCreate, EnquiryUpdate, PaginatedResponse
 from ..security import get_current_admin
 
 router = APIRouter(prefix="/api/enquiries", tags=["enquiries"])

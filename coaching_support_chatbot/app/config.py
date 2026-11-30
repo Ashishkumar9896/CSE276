@@ -3,6 +3,7 @@ Application configuration using Pydantic Settings.
 All sensitive values are loaded from environment variables.
 """
 from functools import lru_cache
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,6 +54,6 @@ class Settings(BaseSettings):
         return bool(self.openai_api_key or self.gemini_api_key or self.groq_api_key)
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     return Settings()

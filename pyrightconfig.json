@@ -1,0 +1,8 @@
+{
+  "venvPath": "coaching_support_chatbot",
+  "venv": ".venv",
+  "extraPaths": [
+    "coaching_support_chatbot"
+  ]
+}
+

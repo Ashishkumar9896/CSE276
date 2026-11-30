@@ -167,3 +167,16 @@ export interface TokenResponse {
   access_token: string;
   token_type: string;
 }
+
+export interface HumanHandover {
+  id: number;
+  customer_name?: string;
+  customer_phone?: string;
+  preferred_contact_method: string;
+  conversation_summary?: string;
+  last_intent?: string;
+  status: string;
+  admin_notes?: string;
+  created_at: string;
+  updated_at: string;
+}

@@ -2,30 +2,30 @@
 Future Vision Classes — AI Customer Support Chatbot
 Main FastAPI application entry point.
 
-SCOPE: Website-only chatbot. No WhatsApp, SMS, or other messaging channels.
-DISCLAIMER: Independent prototype. Not commissioned by Future Vision Classes.
+Website AI Academic Support and Admissions Assistant.
 """
 from __future__ import annotations
+
 import logging
 import pathlib
+from typing import Any, cast
+
 from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+
+from .api import admin, chat, complaints, demos, enquiries, faqs, feedback, handovers
+from .config import get_settings
+from .database import Base, engine
+from .models import FAQ, AdminUser
+from .security import hash_password
 
 # Ensure .env is always loaded into os.environ regardless of terminal settings
 _env_path = pathlib.Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(_env_path)
-
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
-from slowapi.errors import RateLimitExceeded
-
-from .config import get_settings
-from .database import Base, engine
-from .models import AdminUser, FAQ
-from .security import hash_password
-from .api import chat, enquiries, demos, complaints, faqs, feedback, admin, handovers
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -57,7 +57,7 @@ app = FastAPI(
 
 # State for limiter
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, cast(Any, _rate_limit_exceeded_handler))
 
 # ---------------------------------------------------------------------------
 # CORS
@@ -105,10 +105,10 @@ def on_startup():
 
 def _seed_initial_data():
     """Create default admin user and seed FAQ data if not already present."""
-    from .database import SessionLocal
-    from datetime import datetime, timezone
     import csv
     import pathlib
+
+    from .database import SessionLocal
 
     db = SessionLocal()
     try:
